@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Salesforce Superbuilder</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    .gold-bg { background-color: #C9A227; }
+    .gold-bg:hover { background-color: #A8861B; }
+    .gold-text { color: #C9A227; }
+    .gold-border { border-color: #C9A227; }
+    .navy-text { color: #1a1a2e; }
+    .navy-bg { background-color: #1a1a2e; }
+    .navy-bg:hover { background-color: #2d2d44; }
+    kbd { font-family: 'Inter', system-ui, sans-serif; }
+    .char-counter { font-variant-numeric: tabular-nums; }
+    .char-counter.over { color: #b91c1c; font-weight: 600; }
+  </style>
+</head>
+<body class="bg-slate-50 min-h-screen">
+  <div class="bg-white border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-8 py-5 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 border-2 border-[#1a1a2e] flex items-center justify-center">
+          <span class="gold-text font-extrabold text-lg">CS</span>
+        </div>
+        <div>
+          <div class="text-xs uppercase tracking-widest text-slate-500 font-semibold">Cremanski &amp; Company</div>
+          <div class="navy-text font-bold text-sm">Superbuilder</div>
+        </div>
+      </div>
+      <a href="https://cremanski.com" target="_blank" class="text-xs uppercase tracking-widest text-slate-500 hover:gold-text transition">cremanski.com</a>
+    </div>
+  </div>
+
+  <div class="max-w-6xl mx-auto p-8">
+    <header class="mb-10 mt-4">
+      <h1 class="text-4xl md:text-5xl font-extrabold navy-text leading-tight">
+        Salesforce <span class="gold-text">Superbuilder</span>
+      </h1>
+      <p class="text-slate-500 mt-2 text-sm">Pipelines, fields and validation rules from screenshots or spreadsheets. One object, one package.</p>
+    </header>
+
+    <section class="bg-white rounded-lg border border-slate-200 p-6 mb-6">
+      <div class="flex items-center gap-3 mb-3">
+        <span class="w-7 h-7 rounded-full gold-bg text-white text-xs font-bold flex items-center justify-center">1</span>
+        <h2 class="text-base font-semibold navy-text">Anthropic API Key</h2>
+      </div>
+      <input id="apiKey" type="password" placeholder="sk-ant-..."
+        class="w-full border border-slate-300 rounded px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#C9A227]">
+      <p class="text-xs text-slate-500 mt-2">Stored locally in your browser. Get one at <a href="https://console.anthropic.com/settings/keys" target="_blank" class="gold-text underline">console.anthropic.com</a>.</p>
+    </section>
+
+    <section class="bg-white rounded-lg border border-slate-200 p-6 mb-6">
+      <div class="flex items-center gap-3 mb-3">
+        <span class="w-7 h-7 rounded-full gold-bg text-white text-xs font-bold flex items-center justify-center">2</span>
+        <h2 class="text-base font-semibold navy-text">Target object</h2>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Object</label>
+          <select id="objectType" class="w-full border border-slate-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#C9A227]">
+            <option value="Account">Account</option>
+            <option value="Contact">Contact</option>
+            <option value="Lead">Lead</option>
+            <option value="Opportunity">Opportunity</option>
+            <option value="Quote">Quote</option>
+            <option value="Case">Case</option>
+            <option value="Campaign">Campaign</option>
+            <option value="Order">Order</option>
+            <option value="Product2">Product2</option>
+            <option value="Asset">Asset</option>
+            <option value="Contract">Contract</option>
+            <option value="Task">Task</option>
+            <option value="Event">Event</option>
+            <option value="CustomObject">Custom Object</option>
+          </select>
+        </div>
+        <div id="customObjectWrap" class="hidden">
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Custom Object API Name</label>
+          <input id="customObjectName" type="text" placeholder="e.g. Implementation__c"
+            class="w-full border border-slate-300 rounded px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#C9A227]">
+        </div>
+      </div>
+
+      <div id="customObjectExtras" class="hidden border border-slate-200 rounded p-4 bg-slate-50/50 mt-4">
+        <div class="flex flex-wrap items-center gap-4 mb-4">
+          <label class="text-xs font-semibold uppercase tracking-wide text-slate-500">Object Status</label>
+          <label class="flex items-center gap-2 text-sm">
+            <input type="radio" name="objectExists" value="create" checked> Create object
+          </label>
+          <label class="flex items-center gap-2 text-sm">
+            <input type="radio" name="objectExists" value="exists"> Already exists
+          </label>
+        </div>
+        <div id="customObjectCreateOptions" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Object Label</label>
+            <input id="customObjectLabel" type="text" placeholder="Implementation"
+              class="w-full border border-slate-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#C9A227]">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Plural Label</label>
+            <input id="customObjectPlural" type="text" placeholder="Implementations"
+              class="w-full border border-slate-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#C9A227]">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Name Field Type</label>
+            <select id="nameFieldType" class="w-full border border-slate-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#C9A227]">
+              <option value="Text">Text</option>
+              <option value="AutoNumber">Auto Number</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Auto Number Format <span class="text-slate-400 normal-case font-normal">(if Auto Number)</span></label>
+            <input id="autoNumberFormat" type="text" placeholder="IMPL-{0000}"
+              class="w-full border border-slate-300 rounded px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#C9A227]">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="bg-white rounded-lg border border-slate-200 p-6 mb-6">
+      <div class="flex items-center gap-3 mb-3">
+        <span class="w-7 h-7 rounded-full gold-bg text-white text-xs font-bold flex items-center justify-center">3</span>
+        <h2 class="text-base font-semibold navy-text">Sources</h2>
+      </div>
+      <p class="text-xs text-slate-500 mb-3">Drop or paste one or more screenshots, Excel or CSV files. Each source is classified as a pipeline (process with stages) or a field list. Multiple pipelines = one record type each.</p>
+
+      <div id="dropZone" class="border-2 border-dashed border-slate-300 rounded p-6 text-center cursor-pointer hover:border-[#C9A227] hover:bg-amber-50/30 transition">
+        <p class="text-slate-600 text-sm">
+          Drag &amp; drop, <button type="button" id="chooseFileBtn" class="gold-text underline font-medium hover:opacity-80">choose files</button>, or press <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded text-xs font-mono">Cmd+V</kbd> to paste an image.
+        </p>
+        <p class="text-xs text-slate-500 mt-2">Multiple files supported. Excel: one tab per workbook recommended.</p>
+      </div>
+      <input id="fileInput" type="file" accept="image/*,.xlsx,.xls,.csv" multiple class="hidden">
+
+      <div id="uploadsList" class="mt-4 space-y-3"></div>
+
+      <div class="mt-5 flex items-center gap-3">
+        <button id="analyzeBtn" class="gold-bg text-white font-semibold px-5 py-2.5 rounded text-sm transition disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+          Analyze all
+        </button>
+        <span id="analyzeStatus" class="text-sm text-slate-500"></span>
+      </div>
+    </section>
+
+    <section id="reviewSection" class="hidden mb-6">
+      <div class="flex items-center gap-3 mb-3">
+        <span class="w-7 h-7 rounded-full gold-bg text-white text-xs font-bold flex items-center justify-center">4</span>
+        <h2 class="text-base font-semibold navy-text">Review &amp; edit</h2>
+      </div>
+
+      <div id="globalWarnings" class="mb-4"></div>
+
+      <div id="pipelinesSection" class="bg-white rounded-lg border border-slate-200 p-6 mb-4">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-semibold navy-text">Pipelines &amp; validation rules</h3>
+          <button id="addPipelineBtn" class="text-xs gold-text hover:underline font-medium">+ Add pipeline</button>
+        </div>
+        <p class="text-xs text-slate-500 mb-3">Each pipeline produces one set of validation rules prefixed with the record type abbreviation.</p>
+        <div id="pipelinesContainer" class="space-y-5"></div>
+      </div>
+
+      <div class="bg-white rounded-lg border border-slate-200 p-6 mb-4">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-semibold navy-text">Fields</h3>
+          <button id="addFieldBtn" class="text-xs gold-text hover:underline font-medium">+ Add field</button>
+        </div>
+        <p class="text-xs text-slate-500 mb-3">All fields detected across sources, deduplicated by API name. Edits here drive the metadata in the package. Fields that exist only in a pipeline stage but are not configured here will use defaults.</p>
+        <div id="fieldsContainer" class="space-y-4"></div>
+      </div>
+
+      <div id="globalPicklistsSection" class="bg-white rounded-lg border border-slate-200 p-6 mb-4">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-semibold navy-text">Global picklists</h3>
+          <button id="addGvsBtn" class="text-xs gold-text hover:underline font-medium">+ Add global picklist</button>
+        </div>
+        <p class="text-xs text-slate-500 mb-3">A field is linked to a global picklist when its description mentions one (e.g. "global picklist: CountryList") or you set it manually on the field card.</p>
+        <div id="globalPicklistsContainer" class="space-y-3"></div>
+      </div>
+
+      <div id="rulesEditorSection" class="bg-white rounded-lg border border-slate-200 p-6 mb-4 hidden">
+        <h3 class="text-sm font-semibold navy-text mb-2">Validation rules</h3>
+        <p class="text-xs text-slate-500 mb-4">Edit rule name, error message and formula as needed, then click "Generate package".</p>
+        <div id="rulesContainer" class="space-y-4"></div>
+      </div>
+
+      <div class="pt-2 flex flex-wrap items-center gap-3">
+        <button id="generateRulesBtn" class="gold-bg text-white font-semibold px-5 py-2.5 rounded text-sm transition disabled:opacity-50 disabled:cursor-not-allowed hidden">
+          Generate validation rules
+        </button>
+        <button id="generatePackageBtn" class="gold-bg text-white font-semibold px-5 py-2.5 rounded text-sm transition disabled:opacity-50 disabled:cursor-not-allowed">
+          Generate package
+        </button>
+        <span id="generateStatus" class="text-sm text-slate-500"></span>
+      </div>
+    </section>
+
+    <section id="installSection" class="hidden">
+      <div class="flex items-center gap-3 mb-3">
+        <span class="w-7 h-7 rounded-full gold-bg text-white text-xs font-bold flex items-center justify-center">5</span>
+        <h2 class="text-base font-semibold navy-text">Install Salesforce Package</h2>
+      </div>
+
+      <div class="bg-white rounded-lg border border-slate-200 p-6 mb-4">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <div class="font-semibold navy-text" id="packageFilename">cremanski-superbuilder.zip</div>
+            <div class="text-sm text-slate-500" id="packageSummary"></div>
+          </div>
+          <button id="downloadPackageBtn" class="gold-bg text-white font-semibold px-4 py-2 rounded text-sm transition">
+            Download ZIP
+          </button>
+        </div>
+
+        <div id="installNotices" class="mb-4"></div>
+
+        <div class="border-t border-slate-200 pt-4">
+          <div class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-3">Choose target environment</div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="border border-slate-200 rounded p-4">
+              <div class="flex items-center justify-between mb-2">
+                <h4 class="font-semibold navy-text">Sandbox</h4>
+                <span class="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded font-semibold">TEST</span>
+              </div>
+              <p class="text-xs text-slate-500 mb-3">Recommended first. Login URL: <code class="text-xs bg-slate-100 px-1 rounded">test.salesforce.com</code></p>
+              <a href="https://workbench.developerforce.com/login.php" target="_blank"
+                 class="block w-full text-center navy-bg text-white text-sm font-medium px-3 py-2 rounded transition mb-2">
+                Open Workbench (Sandbox)
+              </a>
+              <details class="text-xs text-slate-600">
+                <summary class="cursor-pointer font-medium hover:gold-text">SFDX command</summary>
+                <pre class="mt-2 bg-slate-50 border border-slate-200 rounded p-2 font-mono text-xs whitespace-pre-wrap" id="sfdxSandbox"></pre>
+              </details>
+            </div>
+            <div class="border border-slate-200 rounded p-4">
+              <div class="flex items-center justify-between mb-2">
+                <h4 class="font-semibold navy-text">Production</h4>
+                <span class="text-xs bg-red-100 text-red-800 px-2 py-0.5 rounded font-semibold">LIVE</span>
+              </div>
+              <p class="text-xs text-slate-500 mb-3">Deploy after sandbox validation. Login URL: <code class="text-xs bg-slate-100 px-1 rounded">login.salesforce.com</code></p>
+              <a href="https://workbench.developerforce.com/login.php" target="_blank"
+                 class="block w-full text-center navy-bg text-white text-sm font-medium px-3 py-2 rounded transition mb-2">
+                Open Workbench (Production)
+              </a>
+              <details class="text-xs text-slate-600">
+                <summary class="cursor-pointer font-medium hover:gold-text">SFDX command</summary>
+                <pre class="mt-2 bg-slate-50 border border-slate-200 rounded p-2 font-mono text-xs whitespace-pre-wrap" id="sfdxProd"></pre>
+              </details>
+            </div>
+          </div>
+          <div class="mt-4 p-3 bg-amber-50 border border-amber-200 rounded text-xs text-amber-900">
+            <strong>Workbench steps:</strong> select environment on login page, login, Migration, Deploy, pick the ZIP, check "Single Package", Next, Deploy.<br>
+            <strong>Note:</strong> deploying a StandardValueSet replaces existing org values. Test in sandbox first.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="chatSection" class="hidden mt-6">
+      <div class="flex items-center gap-3 mb-3">
+        <span class="w-7 h-7 rounded-full gold-bg text-white text-xs font-bold flex items-center justify-center">6</span>
+        <h2 class="text-base font-semibold navy-text">Refine via chat</h2>
+      </div>
+      <div class="bg-white rounded-lg border border-slate-200 p-6">
+        <p class="text-xs text-slate-500 mb-4">Ask for tweaks to the generated package. Paste a Workbench deploy error and request a fix, or describe a change (e.g. "make Lost_Reason__c restricted", "rename Status field to Stage", "add a Notes long text field"). The ZIP rebuilds automatically after each change.</p>
+        <div id="chatMessages" class="space-y-3 mb-4 max-h-[28rem] overflow-y-auto pr-2"></div>
+        <div class="flex gap-2 items-end">
+          <textarea id="chatInput" rows="2" class="flex-1 border border-slate-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#C9A227]" placeholder="Describe a change, or paste a deploy error..."></textarea>
+          <button id="chatSendBtn" class="gold-bg text-white font-semibold px-5 py-2.5 rounded text-sm transition disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap">Send</button>
+        </div>
+        <p id="chatStatus" class="text-xs text-slate-500 mt-2"></p>
+      </div>
+    </section>
+
+    <footer class="mt-16 pt-8 border-t border-slate-200 text-center text-xs text-slate-500">
+      <p>Cremanski &amp; Company — The Revenue Architects</p>
+    </footer>
+  </div>
+
+  <template id="uploadTileTemplate">
+    <div class="upload-tile border border-slate-200 rounded p-4 bg-white">
+      <div class="flex items-start gap-4">
+        <div class="upload-preview shrink-0 w-20 h-20 bg-slate-100 border border-slate-200 rounded flex items-center justify-center overflow-hidden text-xs text-slate-400 font-mono"></div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center justify-between gap-3 mb-2">
+            <div class="font-medium navy-text text-sm truncate upload-name"></div>
+            <button class="upload-remove text-slate-400 hover:text-red-600 text-lg leading-none px-1" title="Remove">&times;</button>
+          </div>
+          <div class="flex items-center gap-2 mb-2 text-xs">
+            <span class="upload-status inline-flex items-center gap-1.5 text-slate-500"></span>
+          </div>
+          <div class="flex items-center gap-3 mb-2 text-xs">
+            <span class="text-slate-500 font-medium">Type:</span>
+            <label class="flex items-center gap-1"><input type="radio" name="" value="auto" class="upload-type" checked> Auto</label>
+            <label class="flex items-center gap-1"><input type="radio" name="" value="pipeline" class="upload-type"> Pipeline</label>
+            <label class="flex items-center gap-1"><input type="radio" name="" value="fieldlist" class="upload-type"> Field list</label>
+          </div>
+          <textarea rows="1" class="upload-notes w-full border border-slate-200 rounded px-2 py-1 text-xs bg-slate-50 focus:outline-none focus:ring-1 focus:ring-[#C9A227]" placeholder="Optional notes for this source (e.g. 'Lead pipeline for European market', 'Status field is unrestricted')..."></textarea>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <template id="pipelineBlockTemplate">
+    <div class="pipeline-block border border-slate-200 rounded p-4 bg-slate-50/40">
+      <div class="flex items-center justify-between mb-3">
+        <div class="text-xs font-semibold uppercase tracking-wide text-slate-500 pipeline-source"></div>
+        <button class="remove-pipeline text-xs text-red-600 hover:underline font-medium px-1">Remove pipeline</button>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Record Type Developer Name <span class="text-red-500">*</span></label>
+          <input class="pipeline-rt w-full border border-slate-300 rounded px-2 py-1.5 text-sm font-mono bg-white focus:outline-none focus:ring-1 focus:ring-[#C9A227]" placeholder="e.g. Direct_Sales">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1 pipeline-lost-label">Lost Stage Name</label>
+          <input class="pipeline-lost w-full border border-slate-300 rounded px-2 py-1.5 text-sm bg-white focus:outline-none focus:ring-1 focus:ring-[#C9A227]">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1 pipeline-lost-reason-label">Lost Reason Field <span class="text-slate-400 normal-case font-normal">(picklist)</span></label>
+          <input class="pipeline-lost-reason w-full border border-slate-300 rounded px-2 py-1.5 text-sm font-mono bg-white focus:outline-none focus:ring-1 focus:ring-[#C9A227]" placeholder="Lost_Reason__c">
+        </div>
+      </div>
+      <div class="stages-container space-y-3"></div>
+      <button class="add-stage-btn mt-3 text-xs gold-text hover:underline font-medium">+ Add stage</button>
+    </div>
+  </template>
+
+  <template id="stageTemplate">
+    <div class="stage-block border border-slate-200 rounded p-3 bg-white">
+      <div class="flex items-center gap-2 mb-3">
+        <input class="stage-name flex-1 border border-slate-300 rounded px-2 py-1.5 text-sm font-semibold navy-text bg-white focus:outline-none focus:ring-1 focus:ring-[#C9A227]" placeholder="Stage Name">
+        <button class="remove-stage text-xs text-red-600 hover:underline font-medium px-2">Remove</button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="text-left text-xs uppercase tracking-wide text-slate-500 border-b border-slate-200">
+              <th class="py-2 pr-3 font-semibold">Field Label</th>
+              <th class="py-2 pr-3 font-semibold">API Name</th>
+              <th class="py-2 pr-3 font-semibold">Type</th>
+              <th class="py-2 w-8"></th>
+            </tr>
+          </thead>
+          <tbody class="stage-fields-tbody"></tbody>
+        </table>
+      </div>
+      <button class="add-stage-field text-xs gold-text hover:underline font-medium mt-2">+ Add field</button>
+    </div>
+  </template>
+
+  <template id="stageFieldRowTemplate">
+    <tr class="stage-field-row border-b border-slate-100 last:border-0">
+      <td class="py-2 pr-3"><input class="sf-label w-full border border-slate-300 rounded px-2 py-1 text-sm bg-white focus:outline-none focus:ring-1 focus:ring-[#C9A227]" placeholder="Field label"></td>
+      <td class="py-2 pr-3"><input class="sf-api w-full border border-slate-300 rounded px-2 py-1 text-sm font-mono bg-white focus:outline-none focus:ring-1 focus:ring-[#C9A227]" placeholder="Field_Api__c"></td>
+      <td class="py-2 pr-3">
+        <select class="sf-type border border-slate-300 rounded px-2 py-1 text-sm bg-white focus:outline-none focus:ring-1 focus:ring-[#C9A227]">
+          <option value="text">Text</option>
+          <option value="longtextarea">Long Text Area</option>
+          <option value="richtext">Rich Text</option>
+          <option value="picklist">Picklist</option>
+          <option value="multipicklist">Multi-Picklist</option>
+          <option value="checkbox">Checkbox</option>
+          <option value="number">Number</option>
+          <option value="currency">Currency</option>
+          <option value="percent">Percent</option>
+          <option value="date">Date</option>
+          <option value="datetime">DateTime</option>
+          <option value="time">Time</option>
+          <option value="email">Email</option>
+          <option value="phone">Phone</option>
+          <option value="url">URL</option>
+          <option value="lookup">Lookup</option>
+          <option value="masterdetail">Master-Detail</option>
+          <option value="formula">Formula</option>
+          <option value="autonumber">Auto Number</option>
+        </select>
+      </td>
+      <td class="py-2 text-right">
+        <button class="remove-stage-field text-slate-400 hover:text-red-600 text-lg leading-none" title="Remove">&times;</button>
+      </td>
+    </tr>
+  </template>
+
+  <template id="fieldCardTemplate">
+    <div class="field-card border border-slate-200 rounded p-4 bg-slate-50/40">
+      <div class="flex items-center justify-between mb-2">
+        <div class="field-sources text-xs text-slate-500"></div>
+        <button class="remove-field text-slate-400 hover:text-red-600 text-2xl leading-none px-2" title="Remove field">&times;</button>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 mb-3">
+        <div class="md:col-span-4">
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1 flex justify-between">
+            <span>Label</span>
+            <span class="char-counter field-label-counter">0/40</span>
+          </label>
+          <input class="field-label w-full border border-slate-300 rounded px-2 py-1.5 text-sm bg-white focus:outline-none focus:ring-1 focus:ring-[#C9A227]">
+        </div>
+        <div class="md:col-span-4">
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1 flex justify-between">
+            <span>API Name</span>
+            <span class="char-counter field-api-counter">0/40</span>
+          </label>
+          <input class="field-api w-full border border-slate-300 rounded px-2 py-1.5 text-sm font-mono bg-white focus:outline-none focus:ring-1 focus:ring-[#C9A227]">
+        </div>
+        <div class="md:col-span-4">
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Type</label>
+          <select class="field-type w-full border border-slate-300 rounded px-2 py-1.5 text-sm bg-white focus:outline-none focus:ring-1 focus:ring-[#C9A227]">
+            <option value="text">Text</option>
+            <option value="longtextarea">Long Text Area</option>
+            <option value="richtext">Rich Text</option>
+            <option value="picklist">Picklist</option>
+            <option value="multipicklist">Multi-Select Picklist</option>
+            <option value="checkbox">Checkbox</option>
+            <option value="number">Number</option>
+            <option value="currency">Currency</option>
+            <option value="percent">Percent</option>
+            <option value="date">Date</option>
+            <option value="datetime">DateTime</option>
+            <option value="time">Time</option>
+            <option value="email">Email</option>
+            <option value="phone">Phone</option>
+            <option value="url">URL</option>
+            <option value="lookup">Lookup</option>
+            <option value="masterdetail">Master-Detail</option>
+            <option value="formula">Formula</option>
+            <option value="autonumber">Auto Number</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex items-center flex-wrap gap-4 mb-3 text-xs">
+        <label class="flex items-center gap-1.5">
+          <input type="checkbox" class="field-standard"> <span class="font-medium text-slate-600">Standard Salesforce field</span>
+        </label>
+        <span class="field-standard-hint text-slate-400 hidden">— picklists generate a StandardValueSet; non-picklist standard fields are skipped (nothing to deploy).</span>
+      </div>
+
+      <div class="field-config-text hidden">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Length</label>
+            <input type="number" class="field-length w-full border border-slate-300 rounded px-2 py-1.5 text-sm bg-white" value="255">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Default Value</label>
+            <input type="text" class="field-default w-full border border-slate-300 rounded px-2 py-1.5 text-sm bg-white" placeholder="(optional)">
+          </div>
+        </div>
+      </div>
+
+      <div class="field-config-longtext hidden">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Length</label>
+            <input type="number" class="field-length-long w-full border border-slate-300 rounded px-2 py-1.5 text-sm bg-white" value="32768">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Visible Lines</label>
+            <input type="number" class="field-visible-lines w-full border border-slate-300 rounded px-2 py-1.5 text-sm bg-white" value="3">
+          </div>
+        </div>
+      </div>
+
+      <div class="field-config-picklist hidden">
+        <div class="flex items-center gap-2 mb-2 text-xs">
+          <label class="flex items-center gap-1.5">
+            <input type="checkbox" class="field-use-gvs"> <span class="font-medium text-slate-600">Use global picklist</span>
+          </label>
+          <input type="text" class="field-gvs-name border border-slate-300 rounded px-2 py-1 text-xs font-mono bg-white hidden" placeholder="GlobalValueSet name">
+        </div>
+        <div class="field-picklist-inline grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Values <span class="text-slate-400 normal-case font-normal">(one per line)</span></label>
+            <textarea rows="5" class="field-values w-full border border-slate-300 rounded px-2 py-1.5 text-sm bg-white font-mono"></textarea>
+          </div>
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Default Value</label>
+              <input type="text" class="field-default w-full border border-slate-300 rounded px-2 py-1.5 text-sm bg-white" placeholder="(must match a value above)">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Restricted</label>
+              <select class="field-restricted w-full border border-slate-300 rounded px-2 py-1.5 text-sm bg-white">
+                <option value="false">No</option>
+                <option value="true">Yes</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="field-config-checkbox hidden">
+        <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Default</label>
+        <select class="field-default-checkbox w-full md:w-1/3 border border-slate-300 rounded px-2 py-1.5 text-sm bg-white">
+          <option value="false">Unchecked</option>
+          <option value="true">Checked</option>
+        </select>
+      </div>
+
+      <div class="field-config-number hidden">
+        <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Default Value</label>
+        <input type="text" class="field-default w-full md:w-1/3 border border-slate-300 rounded px-2 py-1.5 text-sm bg-white" placeholder="(optional, e.g. 0)">
+        <p class="text-xs text-slate-400 mt-1">Fixed: precision 10, scale 0 (max 10 integer digits).</p>
+      </div>
+
+      <div class="field-config-currency hidden">
+        <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Default Value</label>
+        <input type="text" class="field-default w-full md:w-1/3 border border-slate-300 rounded px-2 py-1.5 text-sm bg-white" placeholder="(optional)">
+        <p class="text-xs text-slate-400 mt-1">Fixed: 10 integer digits + 2 decimals (precision 12, scale 2).</p>
+      </div>
+
+      <div class="field-config-percent hidden">
+        <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Default Value</label>
+        <input type="text" class="field-default w-full md:w-1/3 border border-slate-300 rounded px-2 py-1.5 text-sm bg-white" placeholder="(optional)">
+        <p class="text-xs text-slate-400 mt-1">Fixed: 10 integer digits + 2 decimals (precision 12, scale 2).</p>
+      </div>
+
+      <div class="field-config-formula hidden">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Return Type</label>
+            <select class="field-formula-return w-full border border-slate-300 rounded px-2 py-1.5 text-sm bg-white">
+              <option value="Text">Text</option>
+              <option value="Number">Number</option>
+              <option value="Currency">Currency</option>
+              <option value="Percent">Percent</option>
+              <option value="Date">Date</option>
+              <option value="DateTime">DateTime</option>
+              <option value="Checkbox">Checkbox</option>
+              <option value="Time">Time</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Treat Blanks As</label>
+            <select class="field-formula-blanks w-full border border-slate-300 rounded px-2 py-1.5 text-sm bg-white">
+              <option value="BlankAsBlank">Blank</option>
+              <option value="BlankAsZero">Zero</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Formula</label>
+          <textarea rows="3" class="field-formula w-full border border-slate-300 rounded px-2 py-1.5 text-sm bg-white font-mono"></textarea>
+        </div>
+      </div>
+
+      <div class="field-config-lookup hidden">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">References Object</label>
+            <input type="text" class="field-reference w-full border border-slate-300 rounded px-2 py-1.5 text-sm bg-white font-mono" placeholder="Account">
+          </div>
+          <div class="field-delete-constraint-wrap">
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Delete Constraint</label>
+            <select class="field-delete-constraint w-full border border-slate-300 rounded px-2 py-1.5 text-sm bg-white">
+              <option value="SetNull">Clear the value (SetNull)</option>
+              <option value="Restrict">Don't allow deletion (Restrict)</option>
+              <option value="Cascade">Delete this record (Cascade)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="field-config-autonumber hidden">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Display Format</label>
+            <input type="text" class="field-display-format w-full border border-slate-300 rounded px-2 py-1.5 text-sm bg-white font-mono" placeholder="A-{0000}">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Starting Number</label>
+            <input type="number" class="field-starting-number w-full border border-slate-300 rounded px-2 py-1.5 text-sm bg-white" value="1">
+          </div>
+        </div>
+      </div>
+
+      <div class="field-config-default-only hidden">
+        <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Default Value</label>
+        <input type="text" class="field-default w-full md:w-1/3 border border-slate-300 rounded px-2 py-1.5 text-sm bg-white" placeholder="(optional)">
+      </div>
+
+      <div class="mt-3">
+        <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Description <span class="text-slate-400 normal-case font-normal">(optional, hint to keep "global picklist: Name" if relevant)</span></label>
+        <input type="text" class="field-description w-full border border-slate-300 rounded px-2 py-1.5 text-sm bg-white" placeholder="...">
+      </div>
+    </div>
+  </template>
+
+  <template id="ruleCardTemplate">
+    <div class="rule-card border border-slate-200 rounded p-4 bg-slate-50/40">
+      <div class="flex items-center justify-between mb-3">
+        <span class="text-xs uppercase tracking-wide text-slate-500 font-semibold rule-source"></span>
+        <button class="remove-rule text-slate-400 hover:text-red-600 text-2xl leading-none px-2" title="Remove rule">&times;</button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Rule name</label>
+          <input class="rule-name w-full border border-slate-300 rounded px-2 py-1.5 text-sm font-mono bg-white focus:outline-none focus:ring-1 focus:ring-[#C9A227]">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Error message</label>
+          <textarea rows="2" class="rule-message w-full border border-slate-300 rounded px-2 py-1.5 text-sm bg-white focus:outline-none focus:ring-1 focus:ring-[#C9A227]"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Formula</label>
+          <textarea rows="6" class="rule-formula w-full border border-slate-300 rounded px-2 py-1.5 text-sm font-mono bg-white focus:outline-none focus:ring-1 focus:ring-[#C9A227]"></textarea>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <template id="gvsCardTemplate">
+    <div class="gvs-card border border-slate-200 rounded p-3 bg-slate-50/40">
+      <div class="flex items-center gap-3 mb-2">
+        <input class="gvs-name flex-1 border border-slate-300 rounded px-2 py-1.5 text-sm font-mono bg-white focus:outline-none focus:ring-1 focus:ring-[#C9A227]" placeholder="GlobalValueSet name (e.g. CountryList)">
+        <button class="remove-gvs text-xs text-red-600 hover:underline font-medium px-2">Remove</button>
+      </div>
+      <div class="gvs-usage text-xs text-slate-500 mb-2"></div>
+      <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Values <span class="text-slate-400 normal-case font-normal">(one per line)</span></label>
+      <textarea rows="4" class="gvs-values w-full border border-slate-300 rounded px-2 py-1.5 text-sm bg-white font-mono"></textarea>
+    </div>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>
