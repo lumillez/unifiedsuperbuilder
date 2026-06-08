@@ -1,5 +1,4 @@
 const MODEL = 'claude-sonnet-4-6';
-const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages';
 const SF_API_VERSION = '60.0';
 const MAX_API = 40;
 const MAX_LABEL = 40;
@@ -37,7 +36,6 @@ let lastPackageBlob = null;
 let lastPackageName = 'cremanski-superbuilder.zip';
 
 // === DOM ===
-const apiKeyInput = document.getElementById('apiKey');
 const fileInput = document.getElementById('fileInput');
 const chooseFileBtn = document.getElementById('chooseFileBtn');
 const dropZone = document.getElementById('dropZone');
@@ -70,9 +68,6 @@ const chatMessages = document.getElementById('chatMessages');
 const chatInput = document.getElementById('chatInput');
 const chatSendBtn = document.getElementById('chatSendBtn');
 const chatStatus = document.getElementById('chatStatus');
-
-apiKeyInput.value = localStorage.getItem('anthropic_api_key') || '';
-apiKeyInput.addEventListener('input', () => localStorage.setItem('anthropic_api_key', apiKeyInput.value));
 
 // === Helpers ===
 function escapeHtml(s) {
@@ -132,23 +127,16 @@ function truncateRuleName(name, taken) {
 
 // === Claude ===
 async function callClaude(messages, maxTokens = 8192, system = null) {
-  const apiKey = apiKeyInput.value.trim();
-  if (!apiKey) throw new Error('Anthropic API key is missing.');
   const body = { model: MODEL, max_tokens: maxTokens, messages };
   if (system) body.system = system;
-  const r = await fetch(ANTHROPIC_URL, {
+  const r = await fetch('/api/claude', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-api-key': apiKey,
-      'anthropic-version': '2023-06-01',
-      'anthropic-dangerous-direct-browser-access': 'true'
-    },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body)
   });
   if (!r.ok) {
     const err = await r.json().catch(() => ({}));
-    throw new Error(err.error?.message || `HTTP ${r.status}`);
+    throw new Error(err.error?.message || err.error || `HTTP ${r.status}`);
   }
   const data = await r.json();
   return data.content[0].text;
